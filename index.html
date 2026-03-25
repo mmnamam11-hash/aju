@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrintFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0D0D0D;
+    --surface: #121212;
+    --glass: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.12);
+    --orange: #FF6A00;
+    --amber: #FFB347;
+    --text: #EAEAEA;
+    --muted: #A1A1A1;
+    --card-bg: rgba(255,255,255,0.05);
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  h1,h2,h3,h4,h5 { font-family: 'Syne', sans-serif; }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAVBAR */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(0px);
+  }
+  nav.scrolled {
+    background: rgba(13,13,13,0.8);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.4rem;
+    background: linear-gradient(135deg, var(--orange), var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--text); -webkit-text-fill-color: var(--text); }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta {
+    background: linear-gradient(135deg, var(--orange), var(--amber));
+    color: #000 !important;
+    padding: 0.5rem 1.25rem;
+    border-radius: 50px;
+    font-weight: 600 !important;
+    font-size: 0.85rem !important;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem;
+    overflow: hidden;
+  }
+  .hero-glow {
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,106,0,0.15) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(255,106,0,0.12);
+    border: 1px solid rgba(255,106,0,0.3);
+    border-radius: 50px;
+    padding: 0.4rem 1rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--amber);
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s ease both;
+  }
+  .badge-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--orange);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+  .hero h1 {
+    font-size: clamp(2.8rem, 7vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s ease 0.1s both;
+  }
+  .gradient-text {
+    background: linear-gradient(135deg, var(--orange) 0%, var(--amber) 60%, #fff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 540px;
+    margin: 0 auto 2.5rem;
+    animation: fadeUp 0.6s ease 0.2s both;
+  }
+  .hero-btns {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeUp 0.6s ease 0.3s both;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--orange), var(--amber));
+    color: #000;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    padding: 0.9rem 2rem;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 0 0 rgba(255,106,0,0);
+  }
+  .btn-primary:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 30px rgba(255,106,0,0.4);
+  }
+  .btn-secondary {
+    background: var(--glass);
+    color: var(--text);
+    font-weight: 500;
+    font-size: 0.95rem;
+    padding: 0.9rem 2rem;
+    border-radius: 50px;
+    border: 1px solid var(--glass-border);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: transform 0.2s, background 0.2s;
+    backdrop-filter: blur(8px);
+  }
+  .btn-secondary:hover {
+    transform: scale(1.03);
+    background: rgba(255,255,255,0.09);
+  }
+  .hero-stats {
+    display: flex;
+    gap: 3rem;
+    margin-top: 4rem;
+    animation: fadeUp 0.6s ease 0.4s both;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--orange), var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-label { font-size: 0.8rem; color: var(--muted); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SECTIONS */
+  section { position: relative; z-index: 1; }
+  .section-inner { max-width: 1100px; margin: 0 auto; padding: 5rem 2rem; }
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 1rem;
+    line-height: 1.1;
+  }
+  .section-sub { color: var(--muted); max-width: 500px; margin-bottom: 3rem; }
+
+  /* UPLOAD SECTION */
+  #upload { background: linear-gradient(180deg, transparent, rgba(255,106,0,0.03) 50%, transparent); }
+  .upload-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 2.5rem;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 0 60px rgba(255,106,0,0.06);
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 0.82rem; font-weight: 500; color: var(--muted); }
+  input, select, textarea {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    padding: 0.75rem 1rem;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--orange);
+    background: rgba(255,106,0,0.06);
+  }
+  select option { background: #1a1a1a; }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* DROP ZONE */
+  .drop-zone {
+    border: 2px dashed rgba(255,106,0,0.35);
+    border-radius: 16px;
+    padding: 2.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: rgba(255,106,0,0.03);
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--orange);
+    background: rgba(255,106,0,0.07);
+  }
+  .drop-zone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: none;
+    padding: 0;
+  }
+  .drop-icon {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: rgba(255,106,0,0.15);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1rem;
+    font-size: 1.4rem;
+  }
+  .drop-text { font-size: 0.95rem; color: var(--text); margin-bottom: 0.3rem; }
+  .drop-sub { font-size: 0.8rem; color: var(--muted); }
+  .file-preview {
+    display: none;
+    align-items: center;
+    gap: 0.75rem;
+    background: rgba(255,106,0,0.08);
+    border: 1px solid rgba(255,106,0,0.25);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    margin-top: 1rem;
+  }
+  .file-preview.show { display: flex; }
+  .file-icon { font-size: 1.4rem; }
+  .file-info { flex: 1; }
+  .file-name { font-size: 0.88rem; font-weight: 500; }
+  .file-size { font-size: 0.78rem; color: var(--muted); }
+  .file-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; padding: 0; transition: color 0.2s; }
+  .file-remove:hover { color: #ff4444; }
+
+  /* PRINT TYPE TOGGLE */
+  .toggle-group { display: flex; gap: 0; background: rgba(255,255,255,0.05); border-radius: 10px; border: 1px solid var(--glass-border); padding: 4px; }
+  .toggle-option { flex: 1; text-align: center; padding: 0.5rem; font-size: 0.85rem; border-radius: 8px; cursor: pointer; transition: all 0.2s; color: var(--muted); font-weight: 500; }
+  .toggle-option.active {
+    background: linear-gradient(135deg, var(--orange), var(--amber));
+    color: #000;
+    font-weight: 600;
+  }
+
+  /* HOW IT WORKS */
+  #how { }
+  .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+  .step-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 2rem;
+    position: relative;
+    transition: transform 0.3s, border-color 0.3s;
+  }
+  .step-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255,106,0,0.3);
+  }
+  .step-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 3rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, rgba(255,106,0,0.3), rgba(255,179,71,0.15));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+  .step-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: rgba(255,106,0,0.12);
+    border: 1px solid rgba(255,106,0,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+  }
+  .step-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .step-desc { font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+
+  /* FEATURES */
+  .features-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+  .feature-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 1.75rem;
+    display: flex;
+    gap: 1.25rem;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .feature-card:hover { transform: translateY(-3px); border-color: rgba(255,106,0,0.2); }
+  .feature-icon {
+    width: 48px; height: 48px; flex-shrink: 0;
+    border-radius: 14px;
+    background: rgba(255,106,0,0.1);
+    border: 1px solid rgba(255,106,0,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+  }
+  .feature-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; }
+  .feature-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--glass-border);
+    padding: 3rem 2rem;
+    text-align: center;
+  }
+  .footer-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--orange), var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.75rem;
+  }
+  .footer-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 2rem; }
+  .footer-links { display: flex; gap: 2rem; justify-content: center; list-style: none; margin-bottom: 2rem; }
+  .footer-links a { color: var(--muted); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--text); }
+  .footer-copy { font-size: 0.8rem; color: rgba(161,161,161,0.5); }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--glass-border), transparent);
+    margin: 0 2rem;
+  }
+
+  /* SUCCESS TOAST */
+  .toast {
+    position: fixed;
+    bottom: 2rem; right: 2rem;
+    background: rgba(18,18,18,0.95);
+    border: 1px solid rgba(255,106,0,0.4);
+    border-radius: 14px;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    z-index: 999;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 340px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 0 40px rgba(255,106,0,0.15);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-icon { font-size: 1.4rem; }
+  .toast-text { font-size: 0.88rem; }
+  .toast-title { font-weight: 600; font-family: 'Syne', sans-serif; }
+  .toast-sub { color: var(--muted); font-size: 0.8rem; }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .nav-links { display: none; }
+    .form-grid { grid-template-columns: 1fr; }
+    .steps-grid { grid-template-columns: 1fr; }
+    .features-grid { grid-template-columns: 1fr; }
+    .hero-stats { gap: 1.5rem; }
+  }
+
+  /* SCROLL ANIMATIONS */
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <div class="logo">Print<span style="-webkit-text-fill-color:var(--text)">Flow</span></div>
+  <ul class="nav-links">
+    <li><a href="#upload">Upload</a></li>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#upload" class="nav-cta">Print Now</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    Now accepting orders
+  </div>
+  <h1>Fast Printing.<br><span class="gradient-text">Zero Hassle.</span></h1>
+  <p>Upload your documents and get them printed quickly and professionally. We handle the rest.</p>
+  <div class="hero-btns">
+    <a href="#upload" class="btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Upload File
+    </a>
+    <a href="#how" class="btn-secondary">
+      How it works
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </a>
+  </div>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">500+</div><div class="stat-label">Happy customers</div></div>
+    <div class="stat"><div class="stat-num">24h</div><div class="stat-label">Turnaround</div></div>
+    <div class="stat"><div class="stat-num">₹0</div><div class="stat-label">Platform fee</div></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- UPLOAD SECTION -->
+<section id="upload">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Submit Order
+      </div>
+      <h2 class="section-title">Place your print job</h2>
+      <p class="section-sub">Fill in the details below and upload your PDF. You'll be redirected to WhatsApp to confirm your order.</p>
+    </div>
+
+    <div class="upload-card reveal">
+      <form id="orderForm" onsubmit="handleSubmit(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" id="custName" placeholder="e.g. Rahul Sharma" required>
+          </div>
+          <div class="form-group">
+            <label>Phone Number *</label>
+            <input type="tel" id="phone" placeholder="10-digit mobile number" maxlength="10" required>
+          </div>
+          <div class="form-group">
+            <label>Number of Copies *</label>
+            <input type="number" id="copies" placeholder="1" min="1" max="500" value="1" required>
+          </div>
+          <div class="form-group">
+            <label>Payment Reference *</label>
+            <input type="text" id="payRef" placeholder="UPI / transaction ID" required>
+          </div>
+          <div class="form-group full">
+            <label>Print Type *</label>
+            <div class="toggle-group">
+              <div class="toggle-option active" onclick="selectPrint('B&W', this)">⬛ Black & White</div>
+              <div class="toggle-option" onclick="selectPrint('Color', this)">🎨 Color</div>
+            </div>
+            <input type="hidden" id="printType" value="B&W">
+          </div>
+          <div class="form-group full">
+            <label>Upload PDF *</label>
+            <div class="drop-zone" id="dropZone">
+              <input type="file" id="fileInput" accept=".pdf" onchange="handleFile(this.files[0])">
+              <div class="drop-icon">📄</div>
+              <div class="drop-text">Drag & drop your PDF here</div>
+              <div class="drop-sub">or click to browse — PDF only, max 10MB</div>
+            </div>
+            <div class="file-preview" id="filePreview">
+              <div class="file-icon">📄</div>
+              <div class="file-info">
+                <div class="file-name" id="fileName">—</div>
+                <div class="file-size" id="fileSize">—</div>
+              </div>
+              <button type="button" class="file-remove" onclick="removeFile()">✕</button>
+            </div>
+          </div>
+          <div class="form-group full">
+            <label>Additional Notes (optional)</label>
+            <textarea id="notes" placeholder="e.g. Print double-sided, staple top-left..."></textarea>
+          </div>
+        </div>
+        <div style="margin-top: 1.75rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+          <button type="submit" class="btn-primary" id="submitBtn" style="font-size:1rem; padding: 0.85rem 2.5rem;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.68A2 2 0 012 .99h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+            Place Order via WhatsApp
+          </button>
+          <span style="font-size: 0.8rem; color: var(--muted);">You'll be redirected to WhatsApp</span>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Process
+      </div>
+      <h2 class="section-title">Simple as 1, 2, 3</h2>
+      <p class="section-sub">Getting your documents printed has never been easier.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card reveal">
+        <div class="step-num">01</div>
+        <div class="step-icon">📤</div>
+        <div class="step-title">Upload your file</div>
+        <div class="step-desc">Fill in your name, phone number, copies needed, and upload your PDF document. Only PDF files up to 10MB are accepted.</div>
+      </div>
+      <div class="step-card reveal reveal-delay-1">
+        <div class="step-num">02</div>
+        <div class="step-icon">💬</div>
+        <div class="step-title">Confirm on WhatsApp</div>
+        <div class="step-desc">You'll be redirected to WhatsApp with a pre-filled message containing all your order details and a link to your uploaded file.</div>
+      </div>
+      <div class="step-card reveal reveal-delay-2">
+        <div class="step-num">03</div>
+        <div class="step-icon">✅</div>
+        <div class="step-title">Collect your prints</div>
+        <div class="step-desc">We'll process your order immediately. Come collect your prints once we confirm readiness via WhatsApp!</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Why PrintFlow
+      </div>
+      <h2 class="section-title">Everything you need</h2>
+      <p class="section-sub">Built for speed, simplicity, and reliability.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon">⚡</div>
+        <div>
+          <div class="feature-title">Instant confirmation</div>
+          <div class="feature-desc">Get a WhatsApp confirmation the moment you submit your order. No waiting, no guessing.</div>
+        </div>
+      </div>
+      <div class="feature-card reveal reveal-delay-1">
+        <div class="feature-icon">🔒</div>
+        <div>
+          <div class="feature-title">Secure file upload</div>
+          <div class="feature-desc">Your files are uploaded securely to the cloud and accessible only via a private link shared in your order.</div>
+        </div>
+      </div>
+      <div class="feature-card reveal reveal-delay-2">
+        <div class="feature-icon">🖨️</div>
+        <div>
+          <div class="feature-title">B&W and color printing</div>
+          <div class="feature-desc">Choose between black & white or full color printing. Up to 500 copies per order.</div>
+        </div>
+      </div>
+      <div class="feature-card reveal reveal-delay-3">
+        <div class="feature-icon">📱</div>
+        <div>
+          <div class="feature-title">WhatsApp native</div>
+          <div class="feature-desc">No app to install. Everything runs through WhatsApp — the app you already use every day.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="reveal">
+  <div class="footer-logo">PrintFlow</div>
+  <div class="footer-sub">Your neighborhood smart printing shop.</div>
+  <ul class="footer-links">
+    <li><a href="#upload">Upload</a></li>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#features">Features</a></li>
+  </ul>
+  <div class="footer-copy">© 2025 PrintFlow. All rights reserved.</div>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-icon">✅</div>
+  <div class="toast-text">
+    <div class="toast-title">Order submitted!</div>
+    <div class="toast-sub">Redirecting you to WhatsApp…</div>
+  </div>
+</div>
+
+<script>
+let selectedFile = null;
+let printType = 'B&W';
+
+function selectPrint(type, el) {
+  printType = type;
+  document.getElementById('printType').value = type;
+  document.querySelectorAll('.toggle-option').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function handleFile(file) {
+  if (!file) return;
+  if (file.type !== 'application/pdf') {
+    alert('Please upload a PDF file only.');
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    alert('File size must be under 10MB.');
+    return;
+  }
+  selectedFile = file;
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileSize').textContent = (file.size / 1024).toFixed(1) + ' KB';
+  document.getElementById('filePreview').classList.add('show');
+}
+
+function removeFile() {
+  selectedFile = null;
+  document.getElementById('fileInput').value = '';
+  document.getElementById('filePreview').classList.remove('show');
+}
+
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+function handleSubmit(e) {
+  e.preventDefault();
+  const name = document.getElementById('custName').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const copies = document.getElementById('copies').value;
+  const payRef = document.getElementById('payRef').value.trim();
+  const notes = document.getElementById('notes').value.trim();
+
+  if (!/^\d{10}$/.test(phone)) {
+    alert('Please enter a valid 10-digit phone number.');
+    return;
+  }
+  if (!selectedFile) {
+    alert('Please upload a PDF file.');
+    return;
+  }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg> Processing…';
+  btn.style.opacity = '0.7';
+
+  const style = document.createElement('style');
+  style.textContent = '@keyframes spin { to { transform: rotate(360deg); } }';
+  document.head.appendChild(style);
+
+  // Simulate upload (in real app, upload to Cloudinary/S3 first)
+  setTimeout(() => {
+    const fileUrl = 'https://your-cdn.com/uploads/' + encodeURIComponent(selectedFile.name);
+    const msg = `Hello, I have placed a printing order.\n\n*Name:* ${name}\n*Phone:* ${phone}\n*Copies:* ${copies}\n*Print Type:* ${printType}\n*Notes:* ${notes || 'None'}\n*Payment Ref:* ${payRef}\n\n*File:* ${fileUrl}`;
+    const encoded = encodeURIComponent(msg);
+
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+
+    setTimeout(() => {
+      window.open(`https://wa.me/918248469126i?text=${encoded}`, '_blank');
+      btn.disabled = false;
+      btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.68A2 2 0 012 .99h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg> Place Order via WhatsApp';
+      btn.style.opacity = '1';
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }, 1200);
+  }, 1800);
+}
+
+// NAVBAR SCROLL
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 40);
+});
+
+// SCROLL REVEAL
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
